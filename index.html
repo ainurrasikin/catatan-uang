@@ -77,11 +77,11 @@ window.addEventListener("error",function(e){var el=document.getElementById("suar
 <h1>Catatan Uang</h1>
 
 <div class="saldo">
-  <small>Saldo saat ini</small>
+  <small>Saldo saat ini (sisa anggaran bulan ini)</small>
   <div class="total" id="saldo">Rp0</div>
   <div class="row">
-    <div><small>Pemasukan</small><b id="masuk">Rp0</b></div>
-    <div><small>Pengeluaran</small><b id="keluar">Rp0</b></div>
+    <div><small>Anggaran bulan ini</small><b id="masuk">Rp0</b></div>
+    <div><small>Terpakai bulan ini</small><b id="keluar">Rp0</b></div>
   </div>
 </div>
 
@@ -372,10 +372,12 @@ window.addEventListener("error",function(e){var el=document.getElementById("suar
     data.forEach(function(x){
       if(x.jenis==="in")masuk+=x.n;else{keluar+=x.n;per[x.kat]=(per[x.kat]||0)+x.n}
     });
-    var saldo=masuk-keluar;
+    var bulanIni=hariIni().slice(0,7),angIni=angBulan(bulanIni),keluarBln=0;
+    data.forEach(function(x){if(x.jenis==="out"&&x.tgl.slice(0,7)===bulanIni)keluarBln+=x.n});
+    var saldo=angIni.total-keluarBln;
     $("saldo").textContent=(saldo<0?"-":"")+rp(saldo);
-    $("masuk").textContent=rp(masuk);
-    $("keluar").textContent=rp(keluar);
+    $("masuk").textContent=rp(angIni.total);
+    $("keluar").textContent=rp(keluarBln);
 
     var rek=$("rekap");rek.innerHTML="";
     var ks=Object.keys(per).sort(function(a,b){return per[b]-per[a]});
