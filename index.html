@@ -143,12 +143,15 @@ window.addEventListener("error",function(e){var el=document.getElementById("suar
 
 <script>
 (function(){
-  var KAT={out:["Makan","Jajan dan minuman","Transportasi","Bensin","Kos","Listrik dan air","Pulsa dan kuota","Kuliah","Tugas dan fotokopi","Buku dan alat tulis","Praktik mengajar","Organisasi","Kesehatan","Pakaian","Kebutuhan pribadi","Hiburan","Hadiah dan sosial","Tabungan","Lainnya"],in:["Uang saku","Beasiswa","Gaji atau honor","Mengajar privat","Usaha atau jualan","Kerja lepas","Hadiah atau THR","Bantuan keluarga","Lainnya"]};
+  var KAT={out:["Uang makan","Uang tabungan","Uang motor","Uang kuliah","Uang kos","Uang belanja","Uang darurat"],in:["Uang saku","Beasiswa","Gaji atau honor","Mengajar privat","Usaha atau jualan","Kerja lepas","Hadiah atau THR","Bantuan keluarga","Lainnya"]};
+
+  var PETA_LAMA={"Makan":"Uang makan","Jajan dan minuman":"Uang makan","Transportasi":"Uang motor","Bensin":"Uang motor","Kos":"Uang kos","Listrik dan air":"Uang kos","Kuliah":"Uang kuliah","Tugas dan fotokopi":"Uang kuliah","Buku dan alat tulis":"Uang kuliah","Praktik mengajar":"Uang kuliah","Organisasi":"Uang kuliah","Tabungan":"Uang tabungan","Kesehatan":"Uang darurat","Lainnya":"Uang darurat","Pulsa dan kuota":"Uang belanja","Pakaian":"Uang belanja","Kebutuhan pribadi":"Uang belanja","Hiburan":"Uang belanja","Hadiah dan sosial":"Uang belanja"};
   var jenis="out",data=[],filter="";
   var $=function(id){return document.getElementById(id)};
   var rp=function(n){return "Rp"+Math.abs(n).toLocaleString("id-ID")};
 
   try{var s=localStorage.getItem("catatan-uang");if(s)data=JSON.parse(s)||[]}catch(e){data=[]}
+  data.forEach(function(x){if(x.jenis==="out"&&PETA_LAMA[x.kat])x.kat=PETA_LAMA[x.kat]});
   function simpanData(){try{localStorage.setItem("catatan-uang",JSON.stringify(data))}catch(e){}}
 
   function hariIni(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -191,13 +194,19 @@ window.addEventListener("error",function(e){var el=document.getElementById("suar
     simpanData();tampil();
     $("form").hidden=true;$("toast").style.color="";$("toast").textContent=(jenis==="in"?"Pemasukan":"Pengeluaran")+" tersimpan.";
     var imS=infoMakan();
-    if(jenis==="out"&&$("kat").value==="Makan"&&imS.tetap>0&&imS.pakaiHari>imS.tetap){$("toast").textContent+=" Awas, uang makan hari ini sudah melewati batas "+rp(imS.tetap)+".";$("toast").style.color="var(--out)"}
+    if(jenis==="out"&&$("kat").value==="Uang makan"&&imS.tetap>0&&imS.pakaiHari>imS.tetap){$("toast").textContent+=" Awas, uang makan hari ini sudah melewati batas "+rp(imS.tetap)+".";$("toast").style.color="var(--out)"}
   };
 
-  var DEF={total:1500000,alok:{"Makan":650000,"Transportasi":200000,"Kuliah":150000,"Tugas dan fotokopi":100000,"Kos":0,"Hiburan":100000,"Tabungan":200000,"Lainnya":100000}};
+  var DEF={total:1500000,alok:{"Uang makan":600000,"Uang tabungan":200000,"Uang motor":150000,"Uang kuliah":150000,"Uang kos":250000,"Uang belanja":100000,"Uang darurat":50000}};
   var angAll={};
   try{var a=localStorage.getItem("catatan-anggaran-bulan");if(a)angAll=JSON.parse(a)||{}}catch(e){angAll={}}
   try{var old=localStorage.getItem("catatan-anggaran");if(old&&!Object.keys(angAll).length){var o=JSON.parse(old);if(o&&o.total)angAll[hariIni().slice(0,7)]=o}}catch(e){}
+  Object.keys(angAll).forEach(function(b){
+    var al=angAll[b]&&angAll[b].alok;if(!al)return;
+    var baru={};KAT.out.forEach(function(k){baru[k]=0});
+    Object.keys(al).forEach(function(k){var t=PETA_LAMA[k]||k;if(baru.hasOwnProperty(t))baru[t]+=al[k]||0});
+    angAll[b].alok=baru;
+  });
   function simpanAng(){try{localStorage.setItem("catatan-anggaran-bulan",JSON.stringify(angAll))}catch(e){}}
   function angBulan(b){
     if(angAll[b])return angAll[b];
@@ -207,9 +216,9 @@ window.addEventListener("error",function(e){var el=document.getElementById("suar
 
   function infoMakan(){
     var d=new Date(),bulan=hariIni().slice(0,7),tgl=hariIni(),ang=angBulan(bulan);
-    var jm=ang.alok["Makan"]||0,hbln=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),hari=hbln-d.getDate()+1;
+    var jm=ang.alok["Uang makan"]||0,hbln=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),hari=hbln-d.getDate()+1;
     var hi=0,bl=0;
-    data.forEach(function(x){if(x.jenis==="out"&&x.kat==="Makan"&&x.tgl.slice(0,7)===bulan){bl+=x.n;if(x.tgl===tgl)hi+=x.n}});
+    data.forEach(function(x){if(x.jenis==="out"&&x.kat==="Uang makan"&&x.tgl.slice(0,7)===bulan){bl+=x.n;if(x.tgl===tgl)hi+=x.n}});
     return {jm:jm,tetap:Math.floor(jm/hbln/1000)*1000,pakaiHari:hi,pakaiBln:bl,hari:hari};
   }
 
@@ -231,7 +240,7 @@ window.addEventListener("error",function(e){var el=document.getElementById("suar
       hm.innerHTML='<div style="background:var(--bg);border-radius:12px;padding:12px;margin:10px 0"><b style="font-size:15px">Batas makan per hari: '+rp(im.tetap)+'</b>'
         +'<div class="bar"><div class="t"><span>Makan hari ini</span><span>'+rp(im.pakaiHari)+' / '+rp(im.tetap)+'</span></div><div class="track"><div class="fill" style="width:'+pctM+'%;background:var(--'+(lebih?"out":"in")+')"></div></div></div>'
         +'<p style="margin:0;font-size:13px;font-weight:600;color:var(--'+(lebih?"out":"in")+')">'+(lebih?"Melebihi batas hari ini "+rp(sisaH):"Sisa untuk hari ini "+rp(sisaH))+'</p>'
-        +'<p class="empty" style="font-size:12px;margin-top:4px">'+(sisaB<0?"Jatah makan bulan ini sudah terlewati "+rp(sisaB):"Sisa jatah makan bulan ini "+rp(sisaB)+" (sekitar "+rp(Math.floor(sisaB/im.hari/1000)*1000)+" per hari untuk "+im.hari+" hari lagi)")+'. Batas ini mengikuti jatah Makan di Atur anggaran.</p></div>';
+        +'<p class="empty" style="font-size:12px;margin-top:4px">'+(sisaB<0?"Jatah makan bulan ini sudah terlewati "+rp(sisaB):"Sisa jatah makan bulan ini "+rp(sisaB)+" (sekitar "+rp(Math.floor(sisaB/im.hari/1000)*1000)+" per hari untuk "+im.hari+" hari lagi)")+'. Batas ini mengikuti jatah Uang makan di Atur anggaran.</p></div>';
     }
     var j=$("jatah");j.innerHTML="";
     KAT.out.forEach(function(k){
@@ -244,7 +253,7 @@ window.addEventListener("error",function(e){var el=document.getElementById("suar
     });
   }
 
-  var POLA={"Makan":38,"Jajan dan minuman":6,"Transportasi":6,"Bensin":3,"Kos":0,"Listrik dan air":0,"Pulsa dan kuota":5,"Kuliah":6,"Tugas dan fotokopi":4,"Buku dan alat tulis":3,"Praktik mengajar":4,"Organisasi":2,"Kesehatan":3,"Pakaian":2,"Kebutuhan pribadi":4,"Hiburan":4,"Hadiah dan sosial":1,"Tabungan":6,"Lainnya":3};
+  var POLA={"Uang makan":40,"Uang tabungan":13,"Uang motor":10,"Uang kuliah":10,"Uang kos":17,"Uang belanja":7,"Uang darurat":3};
   function skala(al,total){
     var ks=KAT.out,sum=0,h={},s2=0,mx=ks[0];
     ks.forEach(function(k){sum+=al[k]||0});
@@ -315,7 +324,7 @@ window.addEventListener("error",function(e){var el=document.getElementById("suar
     return hasil.length?Math.max.apply(null,hasil):0;
   }
   var KUNCI={
-    out:{"Makan":["makan","nasi","sarapan","lauk","warteg","ayam","bakso","mie"],"Jajan dan minuman":["jajan"," kopi","minum","boba","camilan","snack","es teh","es jeruk"],"Bensin":["bensin","pertalite","pertamax","bbm"],"Transportasi":["ojek","grab","gojek","angkot","bus","kereta","tiket","parkir"],"Kos":["kos","kontrakan","sewa"],"Listrik dan air":["listrik","token","pln","pdam"],"Pulsa dan kuota":["pulsa","kuota","paket data","wifi"],"Kuliah":["ukt","spp","kuliah"],"Tugas dan fotokopi":["fotokopi","print","cetak","jilid","tugas"],"Buku dan alat tulis":["buku","pulpen","pensil","alat tulis","atk"],"Praktik mengajar":["praktik","ppl","mengajar","media belajar"],"Organisasi":["organisasi","iuran","himpunan","bem"],"Kesehatan":["obat","dokter","apotek","klinik","vitamin"],"Pakaian":["baju","celana","sepatu","jilbab","kemeja"],"Kebutuhan pribadi":["sabun","shampo","skincare","odol","laundry"],"Hiburan":["nonton","bioskop","game","netflix","jalan-jalan"],"Hadiah dan sosial":["kado","sumbangan","traktir","nikahan","hadiah"],"Tabungan":["tabung","nabung"]},
+    out:{"Uang makan":["makan","nasi","sarapan","lauk","warteg","ayam","bakso","mie","jajan","kopi","minum","boba","camilan","snack","es teh","es jeruk"],"Uang tabungan":["tabung","nabung"],"Uang motor":["bensin","pertalite","pertamax","bbm","servis motor","service motor","ganti oli","oli","parkir","pajak motor","stnk"],"Uang kuliah":["ukt","spp","kuliah","fotokopi","print","cetak","jilid","tugas","buku","pulpen","pensil","alat tulis","atk","praktik","ppl","mengajar","media belajar","iuran","himpunan","bem"],"Uang kos":["kos","kontrakan","sewa","listrik","token","pln","pdam"],"Uang belanja":["belanja","pulsa","kuota","paket data","wifi","baju","celana","sepatu","jilbab","kemeja","sabun","shampo","skincare","odol","laundry","nonton","bioskop","game","netflix","kado","traktir","hadiah","sumbangan","nikahan"],"Uang darurat":["darurat","obat","dokter","apotek","klinik","vitamin","sakit","rumah sakit"]},
     in:{"Uang saku":["uang saku","dikasih","kiriman","orang tua","ortu"],"Beasiswa":["beasiswa","kip"],"Gaji atau honor":["gaji","honor"],"Mengajar privat":["les","privat","ngajar"],"Usaha atau jualan":["jualan","jual","usaha","untung"],"Kerja lepas":["freelance","proyek","kerja lepas"],"Hadiah atau THR":["thr","angpao","hadiah"],"Bantuan keluarga":["kakak","saudara","bantuan"]}
   };
   function parseSuara(t){
@@ -324,7 +333,7 @@ window.addEventListener("error",function(e){var el=document.getElementById("suar
     else if(/pengeluaran|\b(beli|bayar|jajan|habis|keluar)\b/.test(l))jenis="out";
     else if(/\b(terima|dapat|masuk|gaji|honor|beasiswa|uang saku|dikasih|kiriman|thr|untung)\b/.test(l))jenis="in";
     else jenis="out";
-    var kat="Lainnya",peta=KUNCI[jenis];
+    var kat=jenis==="out"?"Uang belanja":"Lainnya",peta=KUNCI[jenis];
     KAT[jenis].some(function(k){
       var ada=(peta[k]||[]).some(function(w){return (" "+l).indexOf(w)>-1});
       if(ada)kat=k;return ada;
